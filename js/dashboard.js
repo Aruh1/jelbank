@@ -1,9 +1,9 @@
-// ===== JELBANK — interaktivitas dashboard.html =====
+// ===== JELBANK - interaktivitas dashboard dan halaman pencairan =====
 // JavaScript murni, tanpa framework atau library luar.
 
 document.addEventListener('DOMContentLoaded', () => {
 
-  /* Toast / Snackbar — dipakai untuk konfirmasi setelah data dihapus */
+  /* Toast / Snackbar - umpan balik singkat setelah sebuah aksi berhasil */
   const toastContainer = document.getElementById('toastContainer');
 
   function showToast(pesan, durasi = 3000) {
@@ -24,26 +24,44 @@ document.addEventListener('DOMContentLoaded', () => {
     }, durasi);
   }
 
-  /* PopUp Box #1: confirm() sebelum baris data dihapus — dipasang di
-     semua tombol Hapus, baik di tabel Riwayat Setoran maupun Metode
-     Pencairan Saldo. */
+  /* Pesan sukses dari server (PHP) ditampilkan sebagai toast.
+     Pesan error tetap berupa kotak peringatan supaya terbaca sampai selesai. */
+  document.querySelectorAll('[data-flash="sukses"]').forEach((kotak) => {
+    showToast(kotak.textContent.trim(), 4000);
+    kotak.remove();
+  });
+
+  /* PopUp Box #1: confirm() sebelum data dihapus.
+     Kalau dikonfirmasi, permintaan hapus dikirim ke server (POST) lewat form
+     tersembunyi. Kalau JavaScript mati, tautan Hapus tetap membuka halaman
+     konfirmasi pencairan-hapus.php. */
   document.querySelectorAll('.action-links .delete').forEach((link) => {
     link.addEventListener('click', (event) => {
       event.preventDefault();
 
-      const row = link.closest('tr');
-      const label = row ? row.querySelector('td').textContent : 'data ini';
+      // Label dari kolom Metode dan Nomor, contoh: Bank BCA (****7890)
+      const sel = link.closest('tr') ? link.closest('tr').querySelectorAll('td') : [];
+      const label = sel.length > 1
+        ? sel[0].textContent.trim() + ' (' + sel[1].textContent.trim() + ')'
+        : 'data ini';
       const yakin = confirm('Yakin ingin menghapus ' + label + '?');
 
-      if (!yakin || !row) return;
+      if (!yakin) return;
 
-      // Beri transisi memudar sebelum baris benar-benar dihapus dari DOM
-      row.style.transition = 'opacity 0.25s ease';
-      row.style.opacity = '0';
-      setTimeout(() => {
-        row.remove();
-        showToast('Data berhasil dihapus.');
-      }, 250);
+      const buatInput = (nama, nilai) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = nama;
+        input.value = nilai;
+        return input;
+      };
+
+      const form = document.createElement('form');
+      form.method = 'post';
+      form.action = link.dataset.proses;
+      form.append(buatInput('aksi', 'hapus'), buatInput('id', link.dataset.id));
+      document.body.appendChild(form);
+      form.submit();
     });
   });
 

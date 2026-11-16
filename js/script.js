@@ -1,9 +1,9 @@
-// ===== JELBANK — interaktivitas index.html =====
+// ===== JELBANK - interaktivitas index.html =====
 // JavaScript murni, tanpa framework atau library luar.
 
 document.addEventListener('DOMContentLoaded', () => {
 
-  /* 1) Toggle menu mobile (hamburger) — manipulasi DOM #1 */
+  /* 1) Toggle menu mobile (hamburger) - manipulasi DOM #1 */
   const navToggle = document.getElementById('navToggle');
   const mainNav = document.getElementById('mainNav');
 
@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  /* 2) Header dapat bayangan saat halaman discroll — manipulasi DOM #2 */
+  /* 2) Header dapat bayangan saat halaman discroll - manipulasi DOM #2 */
   const header = document.querySelector('.site-header');
 
   function onScroll() {
@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
     onScroll();
   }
 
-  /* 3) Kalkulator cepat nilai tukar — manipulasi DOM #3 */
+  /* 3) Kalkulator cepat nilai tukar - manipulasi DOM #3 */
   const calcBtn = document.getElementById('calcBtn');
   const calcJenis = document.getElementById('calcJenis');
   const calcVolume = document.getElementById('calcVolume');
@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
     input.addEventListener('blur', () => calcBox.classList.remove('focused'));
   });
 
-  /* 4) Toast / Snackbar — manipulasi DOM #4 */
+  /* 4) Toast / Snackbar - manipulasi DOM #4 */
   const toastContainer = document.getElementById('toastContainer');
 
   function showToast(pesan, durasi = 3000) {
@@ -114,7 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }, durasi);
   }
 
-  /* 5) Tampilkan toast sebelum menuju halaman daftar — manipulasi DOM #5 */
+  /* 5) Tampilkan toast sebelum menuju halaman daftar - manipulasi DOM #5 */
   document.querySelectorAll('a[href="register.php"]').forEach((link) => {
     link.addEventListener('click', (event) => {
       event.preventDefault();
@@ -125,12 +125,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  /* 6) Fetch + async/await (Promise) — ambil data nilai tukar dari
+  /* 6) Fetch + async/await (Promise) - ambil data nilai tukar dari
      rates.json dan pakai untuk mengisi dropdown kalkulator secara
      dinamis, bukan dari angka yang ditulis manual di HTML. */
   async function loadRates() {
     try {
-      const response = await fetch('rates.json');
+      const response = await fetch('js/rates.json');
       if (!response.ok) throw new Error('Gagal memuat rates.json');
       const data = await response.json();
 
@@ -152,7 +152,7 @@ document.addEventListener('DOMContentLoaded', () => {
     pulihkanKalkulasiTerakhir();
   }
 
-  /* 7) Web Storage — simpan dan pulihkan kalkulasi terakhir supaya
+  /* 7) Web Storage - simpan dan pulihkan kalkulasi terakhir supaya
      tidak hilang saat halaman di-refresh atau dibuka lagi nanti. */
   function simpanKalkulasiTerakhir() {
     const data = { jenis: calcJenis.value, volume: calcVolume.value };

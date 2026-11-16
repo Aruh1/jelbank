@@ -872,7 +872,7 @@ button.btn { font-family: inherit; line-height: inherit; cursor: pointer; }
   .auth-rate { display: none; }
   .auth-panel { padding: 32px 24px 48px; }
 
-  .dash { grid-template-columns: 1fr; }
+  .dash { grid-template-columns: minmax(0, 1fr); }
   .sidebar {
     position: static;
     flex-direction: row;
@@ -924,4 +924,81 @@ button.btn { font-family: inherit; line-height: inherit; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* ===== BAB 7: halaman CRUD metode pencairan ===== */
+.side-nav a.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+
+.dash-main > .panel + .panel { margin-top: 20px; }
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+}
+
+.dash-main .panel .panel-head h2 { margin: 0; }
+
+.dash-main .panel.form-panel { max-width: 560px; }
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.btn-danger {
+  background: #8C3A26;
+  color: #FFFFFF;
+}
+
+.btn-danger:hover,
+.btn-danger:focus-visible { background: #6F2E1E; }
+
+.detail-list { margin: 0 0 24px; }
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.95rem;
+}
+
+.detail-row dt { margin: 0; color: var(--color-muted); }
+
+.detail-row dd { margin: 0; font-weight: 500; }
+
+.empty-row td { text-align: center; color: var(--color-muted); }
+
+.empty-text { margin: 0; color: var(--color-muted); }
+
+/* Tabel yang berubah menjadi kartu di layar kecil (halaman pencairan),
+   supaya tautan Ubah dan Hapus tidak tersembunyi di luar layar. */
+@media (max-width: 520px) {
+  .dash-main .panel table.table-stack { min-width: 0; border: 0; }
+  .table-stack thead { display: none; }
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr,
+  .table-stack td { display: block; width: 100%; }
+  .table-stack tr { padding: 14px 0; border-top: 1px solid var(--color-border); }
+  .table-stack tr:first-child { border-top: 0; padding-top: 0; }
+  .table-stack tbody td { padding: 3px 0; border: 0; }
+  .table-stack td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 76px;
+    color: var(--color-muted);
+    font-size: 0.88rem;
+  }
+  .table-stack td.action-links { display: flex; padding-top: 8px; }
 }

@@ -1,39 +1,15 @@
 <?php
-session_start();
+include __DIR__ . '/helper.php';
 
-$errors = [];
-$old = ['nama' => '', 'email' => '', 'hp' => ''];
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nama = trim($_POST['nama'] ?? '');
-    $email = trim($_POST['email'] ?? '');
-    $hp = trim($_POST['hp'] ?? '');
-    $password = $_POST['password'] ?? '';
-    $konfirmasi = $_POST['konfirmasi'] ?? '';
-
-    $old = ['nama' => $nama, 'email' => $email, 'hp' => $hp];
-
-    if ($nama === '' || $email === '' || $hp === '' || $password === '') {
-        $errors[] = 'Semua kolom wajib diisi.';
-    }
-    if ($password !== '' && strlen($password) < 8) {
-        $errors[] = 'Kata sandi minimal 8 karakter.';
-    }
-    if ($password !== $konfirmasi) {
-        $errors[] = 'Kata sandi dan konfirmasi kata sandi tidak sama.';
-    }
-
-    if (!$errors) {
-        // Praktikum ini belum terhubung ke database, jadi data akun
-        // disimpan sementara ke session supaya bisa dipakai di
-        // halaman lain (lihat login.php dan dashboard.php).
-        $_SESSION['nama'] = $nama;
-        $_SESSION['email'] = $email;
-
-        header('Location: login.php?registered=1');
-        exit;
-    }
+// Kalau sudah login, tidak perlu daftar lagi
+if (!empty($_SESSION['id_nasabah'])) {
+    header('Location: dashboard.php');
+    exit;
 }
+
+// Isian lama (kalau validasi di register-proses.php gagal) dan pesan error
+$lama  = ambilLama() + ['nama' => '', 'email' => '', 'hp' => ''];
+$pesan = tampilPesan();
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -66,28 +42,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <h1>Daftar akun</h1>
         <p class="auth-sub">Isi data diri untuk mulai menyetor minyak jelantah.</p>
 
-        <?php if ($errors): ?>
-          <div class="auth-alert auth-alert-error">
-            <ul>
-              <?php foreach ($errors as $pesan): ?>
-                <li><?= htmlspecialchars($pesan) ?></li>
-              <?php endforeach; ?>
-            </ul>
-          </div>
-        <?php endif; ?>
+        <?= $pesan ?>
 
-        <form action="register.php" method="post" id="registerForm">
+        <!-- Data dikirim ke register-proses.php untuk disimpan ke tb_nasabah -->
+        <form action="register-proses.php" method="post" id="registerForm">
           <div class="field">
             <label for="nama">Nama lengkap</label>
-            <input type="text" id="nama" name="nama" autocomplete="name" value="<?= htmlspecialchars($old['nama']) ?>" required>
+            <input type="text" id="nama" name="nama" autocomplete="name" maxlength="50" value="<?= e($lama['nama']) ?>" required>
           </div>
           <div class="field">
             <label for="email">Email</label>
-            <input type="email" id="email" name="email" placeholder="nama@email.com" autocomplete="email" value="<?= htmlspecialchars($old['email']) ?>" required>
+            <input type="email" id="email" name="email" placeholder="nama@email.com" autocomplete="email" maxlength="50" value="<?= e($lama['email']) ?>" required>
           </div>
           <div class="field">
             <label for="hp">Nomor HP</label>
-            <input type="tel" id="hp" name="hp" placeholder="08xxxxxxxxxx" autocomplete="tel" value="<?= htmlspecialchars($old['hp']) ?>" required>
+            <input type="tel" id="hp" name="hp" placeholder="08xxxxxxxxxx" autocomplete="tel" maxlength="20" value="<?= e($lama['hp']) ?>" required>
           </div>
           <div class="form-row">
             <div class="field">
@@ -103,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <div class="form-meta">
             <label class="check"><input type="checkbox" name="setuju" required> Saya setuju dengan syarat dan ketentuan JELBANK.</label>
           </div>
-          <button type="submit" class="btn btn-primary btn-block">Daftar akun</button>
+          <button type="submit" name="register" class="btn btn-primary btn-block">Daftar akun</button>
         </form>
 
         <p class="auth-switch">Sudah punya akun? <a href="login.php" class="text-link">Masuk</a></p>

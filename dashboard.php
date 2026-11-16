@@ -1,25 +1,67 @@
 <?php
-session_start();
+include __DIR__ . '/koneksi.php';
+include __DIR__ . '/helper.php';
 
-if (empty($_SESSION['nama'])) {
-    header('Location: login.php');
+// Halaman ini hanya untuk nasabah yang sudah login
+wajibLogin('login.php');
+
+$idNasabah = (int) $_SESSION['id_nasabah'];
+
+// ===== Ambil data dari database (READ) =====
+
+// 1. Nama dan saldo nasabah yang sedang login
+$stmt = mysqli_prepare($koneksi, 'SELECT nama, saldo FROM tb_nasabah WHERE id_nasabah = ?');
+mysqli_stmt_bind_param($stmt, 'i', $idNasabah);
+mysqli_stmt_execute($stmt);
+$akun = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+
+if (!$akun) {
+    // Akun sudah tidak ada di database (misalnya dihapus lewat phpMyAdmin)
+    header('Location: logout.php');
     exit;
 }
 
-function buatInisial(string $nama): string
-{
-    $kata = preg_split('/\s+/', trim($nama), -1, PREG_SPLIT_NO_EMPTY);
-    if (!$kata) {
-        return '?';
-    }
-    if (count($kata) === 1) {
-        return strtoupper(substr($kata[0], 0, 2));
-    }
-    return strtoupper(substr($kata[0], 0, 1) . substr($kata[1], 0, 1));
-}
-
-$nama = $_SESSION['nama'];
+$nama    = $akun['nama'];
 $inisial = buatInisial($nama);
+$saldo   = $akun['saldo'];
+
+// 2. Ringkasan: total liter dan jumlah transaksi
+$sql = 'SELECT COALESCE(SUM(volume), 0) AS total_liter, COUNT(*) AS jumlah
+        FROM tb_setoran WHERE id_nasabah = ?';
+$stmt = mysqli_prepare($koneksi, $sql);
+mysqli_stmt_bind_param($stmt, 'i', $idNasabah);
+mysqli_stmt_execute($stmt);
+$ringkas = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+
+// 3. Riwayat setoran, yang terbaru di atas (JOIN ke tb_jenis_minyak untuk nama jenisnya)
+$sql = "SELECT s.tanggal, s.no_transaksi, COALESCE(j.nama_jenis, '-') AS nama_jenis,
+               s.volume, s.saldo_masuk, s.status
+        FROM tb_setoran s
+        LEFT JOIN tb_jenis_minyak j ON s.id_jenis = j.id_jenis
+        WHERE s.id_nasabah = ?
+        ORDER BY s.tanggal DESC, s.id_setoran DESC";
+$stmt = mysqli_prepare($koneksi, $sql);
+mysqli_stmt_bind_param($stmt, 'i', $idNasabah);
+mysqli_stmt_execute($stmt);
+$riwayat = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+
+// Setoran paling atas = struk terakhir
+$struk = $riwayat ? $riwayat[0] : null;
+
+// 4. Metode pencairan (yang utama ditampilkan paling atas)
+$sql = "SELECT metode, nomor, status FROM tb_pencairan
+        WHERE id_nasabah = ?
+        ORDER BY (status = 'Utama') DESC, id_pencairan ASC";
+$stmt = mysqli_prepare($koneksi, $sql);
+mysqli_stmt_bind_param($stmt, 'i', $idNasabah);
+mysqli_stmt_execute($stmt);
+$daftarMetode = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+
+// 5. Jenis minyak untuk pilihan di form setor
+$jenisMinyak = mysqli_fetch_all(
+    mysqli_query($koneksi, 'SELECT id_jenis, nama_jenis, harga_per_liter FROM tb_jenis_minyak ORDER BY id_jenis'),
+    MYSQLI_ASSOC
+);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -42,7 +84,7 @@ $inisial = buatInisial($nama);
         <a href="#setor">Setor minyak</a>
         <a href="#struk">Struk terakhir</a>
         <a href="#riwayat">Riwayat setoran</a>
-        <a href="#pencairan">Metode pencairan</a>
+        <a href="pencairan/pencairan.php">Metode pencairan</a>
       </nav>
       <a href="logout.php" class="side-logout">Keluar</a>
     </aside>
@@ -50,87 +92,96 @@ $inisial = buatInisial($nama);
     <main class="dash-main">
       <header class="dash-top">
         <div>
-          <h1>Halo, <?= htmlspecialchars($nama) ?></h1>
+          <h1>Halo, <?= e($nama) ?></h1>
           <p>Ringkasan setoran minyak jelantahmu.</p>
         </div>
         <div class="user-chip">
-          <span class="avatar" aria-hidden="true"><?= htmlspecialchars($inisial) ?></span>
-          <span><?= htmlspecialchars($nama) ?></span>
+          <span class="avatar" aria-hidden="true"><?= e($inisial) ?></span>
+          <span><?= e($nama) ?></span>
         </div>
       </header>
+
+      <?= tampilPesan() ?>
 
       <div class="summary" id="ringkasan">
         <div class="balance">
           <div>
             <p class="balance-label">Saldo aktif</p>
-            <p class="balance-amount">Rp 46.000</p>
+            <p class="balance-amount"><?= e(rupiah($saldo)) ?></p>
           </div>
           <a href="#setor" class="btn btn-primary">Setor minyak</a>
         </div>
         <div class="panel">
           <p class="stat-label">Total setoran</p>
-          <p class="stat-value">16 liter</p>
+          <p class="stat-value"><?= e(formatLiter($ringkas['total_liter'])) ?> liter</p>
         </div>
         <div class="panel">
           <p class="stat-label">Jumlah transaksi</p>
-          <p class="stat-value">5 kali</p>
+          <p class="stat-value"><?= (int) $ringkas['jumlah'] ?> kali</p>
         </div>
       </div>
 
       <div class="dash-grid">
         <section class="panel" id="setor">
           <h2>Setor minyak jelantah</h2>
-          <form action="dashboard.php" method="get">
+          <!-- CREATE setoran: dikirim ke setor-proses.php -->
+          <form action="setor-proses.php" method="post">
             <div class="field">
               <label for="jenis">Jenis minyak</label>
-              <select id="jenis" name="jenis">
-                <option value="bersih">Jelantah bersih (Rp 3.000 per liter)</option>
-                <option value="campur">Jelantah bercampur air (Rp 2.000 per liter)</option>
+              <select id="jenis" name="jenis" required>
+                <?php foreach ($jenisMinyak as $jenis): ?>
+                  <option value="<?= (int) $jenis['id_jenis'] ?>"><?= e($jenis['nama_jenis']) ?> (<?= e(rupiah($jenis['harga_per_liter'])) ?> per liter)</option>
+                <?php endforeach; ?>
               </select>
             </div>
             <div class="field">
               <label for="volume">Volume (liter)</label>
-              <input type="number" id="volume" name="volume" min="0.5" step="0.5" placeholder="Contoh: 2" required>
+              <input type="number" id="volume" name="volume" min="0.5" max="100" step="0.5" placeholder="Contoh: 2" required>
               <span class="field-hint">Saldo dihitung otomatis dari volume dan harga per liter.</span>
             </div>
-            <button type="submit" class="btn btn-primary">Setor sekarang</button>
+            <button type="submit" name="setor" class="btn btn-primary">Setor sekarang</button>
           </form>
         </section>
 
         <section class="panel" id="struk">
           <h2>Struk terakhir</h2>
-          <div class="receipt">
-            <div class="receipt-header">
-              <span>Struk Setoran</span>
-              <span class="receipt-status">Berhasil</span>
+          <?php if ($struk): ?>
+            <?php $hargaLiter = ($struk['volume'] > 0) ? round($struk['saldo_masuk'] / $struk['volume']) : 0; ?>
+            <div class="receipt">
+              <div class="receipt-header">
+                <span>Struk Setoran</span>
+                <span class="receipt-status"><?= e($struk['status']) ?></span>
+              </div>
+              <dl class="receipt-body">
+                <div class="receipt-row">
+                  <dt>Tanggal</dt>
+                  <dd><?= e(tanggalIndo($struk['tanggal'])) ?></dd>
+                </div>
+                <div class="receipt-row">
+                  <dt>Jenis</dt>
+                  <dd><?= e($struk['nama_jenis']) ?></dd>
+                </div>
+                <div class="receipt-row">
+                  <dt>Volume</dt>
+                  <dd><?= e(formatLiter($struk['volume'])) ?> Liter</dd>
+                </div>
+                <div class="receipt-row">
+                  <dt>Harga / Liter</dt>
+                  <dd><?= e(rupiah($hargaLiter)) ?></dd>
+                </div>
+              </dl>
+              <div class="receipt-total">
+                <span>Saldo masuk</span>
+                <span class="receipt-amount"><?= e(rupiah($struk['saldo_masuk'])) ?></span>
+              </div>
+              <div class="receipt-footer">No. Transaksi <?= e($struk['no_transaksi']) ?></div>
             </div>
-            <dl class="receipt-body">
-              <div class="receipt-row">
-                <dt>Tanggal</dt>
-                <dd>26 Sep 2026</dd>
-              </div>
-              <div class="receipt-row">
-                <dt>Jenis</dt>
-                <dd>Jelantah bersih</dd>
-              </div>
-              <div class="receipt-row">
-                <dt>Volume</dt>
-                <dd>3 Liter</dd>
-              </div>
-              <div class="receipt-row">
-                <dt>Harga / Liter</dt>
-                <dd>Rp 3.000</dd>
-              </div>
-            </dl>
-            <div class="receipt-total">
-              <span>Saldo masuk</span>
-              <span class="receipt-amount">Rp 9.000</span>
+            <div class="panel-action">
+              <a href="#" class="btn btn-secondary">Unduh struk</a>
             </div>
-            <div class="receipt-footer">No. Transaksi JB-260926-0318</div>
-          </div>
-          <div class="panel-action">
-            <a href="#" class="btn btn-secondary">Unduh struk</a>
-          </div>
+          <?php else: ?>
+            <p class="empty-text">Belum ada struk. Setoran pertamamu akan muncul di sini.</p>
+          <?php endif; ?>
         </section>
       </div>
 
@@ -146,62 +197,32 @@ $inisial = buatInisial($nama);
                 <th class="num">Volume</th>
                 <th class="num">Saldo masuk</th>
                 <th>Status</th>
-                <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td>26 Sep 2026</td>
-                <td>JB-260926-0318</td>
-                <td>Jelantah bersih</td>
-                <td class="num">3 L</td>
-                <td class="num">Rp 9.000</td>
-                <td><span class="status">Berhasil</span></td>
-                <td class="action-links"><a href="#" class="edit">Ubah</a><a href="#" class="delete">Hapus</a></td>
-              </tr>
-              <tr>
-                <td>19 Sep 2026</td>
-                <td>JB-260919-0274</td>
-                <td>Jelantah bercampur air</td>
-                <td class="num">2 L</td>
-                <td class="num">Rp 4.000</td>
-                <td><span class="status">Berhasil</span></td>
-                <td class="action-links"><a href="#" class="edit">Ubah</a><a href="#" class="delete">Hapus</a></td>
-              </tr>
-              <tr>
-                <td>12 Sep 2026</td>
-                <td>JB-260912-0221</td>
-                <td>Jelantah bersih</td>
-                <td class="num">4 L</td>
-                <td class="num">Rp 12.000</td>
-                <td><span class="status">Berhasil</span></td>
-                <td class="action-links"><a href="#" class="edit">Ubah</a><a href="#" class="delete">Hapus</a></td>
-              </tr>
-              <tr>
-                <td>05 Sep 2026</td>
-                <td>JB-260905-0163</td>
-                <td>Jelantah bersih</td>
-                <td class="num">5 L</td>
-                <td class="num">Rp 15.000</td>
-                <td><span class="status">Berhasil</span></td>
-                <td class="action-links"><a href="#" class="edit">Ubah</a><a href="#" class="delete">Hapus</a></td>
-              </tr>
-              <tr>
-                <td>29 Agu 2026</td>
-                <td>JB-260829-0107</td>
-                <td>Jelantah bersih</td>
-                <td class="num">2 L</td>
-                <td class="num">Rp 6.000</td>
-                <td><span class="status">Berhasil</span></td>
-                <td class="action-links"><a href="#" class="edit">Ubah</a><a href="#" class="delete">Hapus</a></td>
-              </tr>
+              <?php if (!$riwayat): ?>
+                <tr class="empty-row"><td colspan="6">Belum ada setoran.</td></tr>
+              <?php endif; ?>
+              <?php foreach ($riwayat as $baris): ?>
+                <tr>
+                  <td><?= e(tanggalIndo($baris['tanggal'])) ?></td>
+                  <td><?= e($baris['no_transaksi']) ?></td>
+                  <td><?= e($baris['nama_jenis']) ?></td>
+                  <td class="num"><?= e(formatLiter($baris['volume'])) ?> L</td>
+                  <td class="num"><?= e(rupiah($baris['saldo_masuk'])) ?></td>
+                  <td><span class="status"><?= e($baris['status']) ?></span></td>
+                </tr>
+              <?php endforeach; ?>
             </tbody>
           </table>
         </div>
       </section>
 
       <section class="panel" id="pencairan">
-        <h2>Metode pencairan saldo</h2>
+        <div class="panel-head">
+          <h2>Metode pencairan saldo</h2>
+          <a href="pencairan/pencairan.php" class="btn btn-secondary">Kelola metode</a>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -209,39 +230,22 @@ $inisial = buatInisial($nama);
                 <th>Metode</th>
                 <th>Nomor</th>
                 <th>Status</th>
-                <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td>Bank BCA</td>
-                <td>**** **** 4417</td>
-                <td><span class="status">Utama</span></td>
-                <td class="action-links"><a href="#" class="edit">Ubah</a><a href="#" class="delete">Hapus</a></td>
-              </tr>
-              <tr>
-                <td>GoPay</td>
-                <td>0812-xxxx-5678</td>
-                <td><span class="status">Aktif</span></td>
-                <td class="action-links"><a href="#" class="edit">Ubah</a><a href="#" class="delete">Hapus</a></td>
-              </tr>
+              <?php if (!$daftarMetode): ?>
+                <tr class="empty-row"><td colspan="3">Belum ada metode pencairan.</td></tr>
+              <?php endif; ?>
+              <?php foreach ($daftarMetode as $metode): ?>
+                <tr>
+                  <td><?= e($metode['metode']) ?></td>
+                  <td><?= e(maskNomor($metode['nomor'])) ?></td>
+                  <td><span class="status"><?= e($metode['status']) ?></span></td>
+                </tr>
+              <?php endforeach; ?>
             </tbody>
           </table>
         </div>
-        <form class="add-method" action="dashboard.php" method="get">
-          <div class="field">
-            <label for="metode">Metode baru</label>
-            <select id="metode" name="metode">
-              <option value="bank">Rekening bank</option>
-              <option value="ewallet">E-wallet</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="nomor">Nomor rekening / HP</label>
-            <input type="text" id="nomor" name="nomor" placeholder="Contoh: 08xxxxxxxxxx" required>
-          </div>
-          <button type="submit" class="btn btn-secondary">Tambah metode</button>
-        </form>
       </section>
     </main>
   </div>

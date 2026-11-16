@@ -1,43 +1,15 @@
 <?php
-session_start();
+include __DIR__ . '/helper.php';
 
-function buatNamaDariEmail(string $email): string
-{
-    $lokal = strstr($email, '@', true);
-    if ($lokal === false || $lokal === '') {
-        $lokal = $email;
-    }
-    $lokal = str_replace(['.', '_', '-'], ' ', $lokal);
-    return ucwords(trim($lokal));
+// Kalau sudah login, langsung ke dashboard
+if (!empty($_SESSION['id_nasabah'])) {
+    header('Location: dashboard.php');
+    exit;
 }
 
-$pesanSukses = '';
-$pesanError = '';
-
-if (isset($_GET['registered'])) {
-    $pesanSukses = 'Registrasi berhasil. Silakan masuk dengan akun barumu.';
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim($_POST['email'] ?? '');
-    $password = $_POST['password'] ?? '';
-
-    if ($email === '' || $password === '') {
-        $pesanError = 'Email dan kata sandi wajib diisi.';
-    } else {
-        // Praktikum ini belum terhubung ke database, jadi login cukup
-        // memastikan kedua kolom terisi. Kalau session belum punya nama
-        // (login langsung tanpa daftar dulu), nama pengguna dibuat dari
-        // bagian depan alamat emailnya.
-        if (empty($_SESSION['nama'])) {
-            $_SESSION['nama'] = buatNamaDariEmail($email);
-        }
-        $_SESSION['email'] = $email;
-
-        header('Location: dashboard.php');
-        exit;
-    }
-}
+// Isian lama (kalau login gagal) dan pesan dari login-proses.php atau register-proses.php
+$lama  = ambilLama() + ['email' => ''];
+$pesan = tampilPesan();
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -70,17 +42,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <h1>Masuk</h1>
         <p class="auth-sub">Gunakan email dan kata sandi akunmu.</p>
 
-        <?php if ($pesanSukses): ?>
-          <p class="auth-alert auth-alert-success"><?= htmlspecialchars($pesanSukses) ?></p>
-        <?php endif; ?>
-        <?php if ($pesanError): ?>
-          <p class="auth-alert auth-alert-error"><?= htmlspecialchars($pesanError) ?></p>
-        <?php endif; ?>
+        <?= $pesan ?>
 
-        <form action="login.php" method="post">
+        <!-- Data dikirim ke login-proses.php untuk dicocokkan dengan tb_nasabah -->
+        <form action="login-proses.php" method="post">
           <div class="field">
             <label for="email">Email</label>
-            <input type="email" id="email" name="email" placeholder="nama@email.com" autocomplete="email" value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" required>
+            <input type="email" id="email" name="email" placeholder="nama@email.com" autocomplete="email" value="<?= e($lama['email']) ?>" required>
           </div>
           <div class="field">
             <label for="password">Kata sandi</label>
@@ -90,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <label class="check"><input type="checkbox" name="ingat"> Ingat saya</label>
             <a href="#" class="text-link">Lupa kata sandi?</a>
           </div>
-          <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+          <button type="submit" name="login" class="btn btn-primary btn-block">Masuk</button>
         </form>
 
         <p class="auth-switch">Belum punya akun? <a href="register.php" class="text-link">Daftar</a></p>

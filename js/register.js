@@ -1,9 +1,9 @@
-// ===== JELBANK — interaktivitas register.html =====
+// ===== JELBANK - interaktivitas register.html =====
 // JavaScript murni, tanpa framework atau library luar.
 
 document.addEventListener('DOMContentLoaded', () => {
 
-  /* Toast / Snackbar — konfirmasi singkat sebelum pindah ke halaman masuk */
+  /* Toast / Snackbar - tanda singkat sebelum data dikirim ke server (register-proses.php) */
   const toastContainer = document.getElementById('toastContainer');
 
   function showToast(pesan, durasi = 3000) {
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }, durasi);
   }
 
-  /* Event baru: submit — divalidasi sebelum form benar-benar dikirim,
+  /* Event baru: submit - divalidasi sebelum form benar-benar dikirim,
      bukan event click biasa pada tombolnya. */
   const form = document.getElementById('registerForm');
   const password = document.getElementById('password');
@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      showToast('Pendaftaran berhasil, menuju halaman masuk...');
+      showToast('Memproses pendaftaran...');
       setTimeout(() => {
         form.submit();
       }, 700);
