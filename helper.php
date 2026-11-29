@@ -171,3 +171,49 @@ function nomorValid($nomor)
 {
     return preg_match('/^[0-9*xX][0-9*xX \-]{4,28}[0-9]$/', $nomor) === 1;
 }
+
+// ===== Data setoran (dipakai dashboard, form Tambah, form Ubah) =====
+
+// Ambil semua jenis minyak beserta harga per liter
+function ambilJenisMinyak($koneksi)
+{
+    $hasil = mysqli_query($koneksi, 'SELECT id_jenis, nama_jenis, harga_per_liter FROM tb_jenis_minyak ORDER BY id_jenis');
+    return mysqli_fetch_all($hasil, MYSQLI_ASSOC);
+}
+
+// Cetak <option> untuk <select> jenis minyak. $terpilih = id_jenis yang sedang dipilih.
+function opsiJenis(array $daftarJenis, $terpilih = 0)
+{
+    $html = '';
+    foreach ($daftarJenis as $jenis) {
+        $dipilih = ((int) $jenis['id_jenis'] === (int) $terpilih) ? ' selected' : '';
+        $html .= '<option value="' . (int) $jenis['id_jenis'] . '"' . $dipilih . '>'
+               . e($jenis['nama_jenis']) . ' (' . e(rupiah($jenis['harga_per_liter'])) . ' per liter)</option>';
+    }
+    return $html;
+}
+
+// ===== Cetak PDF =====
+
+// Memuat library dompdf. Dicari di dua tempat:
+//   1. vendor/autoload.php         (dipasang dengan: composer require dompdf/dompdf)
+//   2. dompdf/autoload.inc.php     (zip dompdf dari modul, diekstrak ke folder dompdf)
+// Hasilnya true kalau class Dompdf siap dipakai.
+function muatDompdf()
+{
+    $kandidat = [
+        __DIR__ . '/vendor/autoload.php',
+        __DIR__ . '/dompdf/autoload.inc.php',
+    ];
+
+    foreach ($kandidat as $berkas) {
+        if (is_file($berkas)) {
+            require_once $berkas;
+            if (class_exists('Dompdf\\Dompdf')) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}

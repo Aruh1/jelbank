@@ -21,7 +21,8 @@ $daftar = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 
 $judul    = 'Metode pencairan';
 $subjudul = 'Kelola rekening bank dan e-wallet untuk mencairkan saldo.';
-include __DIR__ . '/partial-atas.php';
+$menuAktif = 'pencairan';
+include __DIR__ . '/../partial/atas.php';
 ?>
       <?= tampilPesan() ?>
 
@@ -61,4 +62,4 @@ include __DIR__ . '/partial-atas.php';
         </div>
       </section>
 
-<?php include __DIR__ . '/partial-bawah.php'; ?>
+<?php include __DIR__ . '/../partial/bawah.php'; ?>

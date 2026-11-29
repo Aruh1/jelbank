@@ -27,7 +27,8 @@ if (!$data) {
 
 $judul    = 'Hapus metode pencairan';
 $subjudul = 'Periksa data di bawah sebelum menghapus.';
-include __DIR__ . '/partial-atas.php';
+$menuAktif = 'pencairan';
+include __DIR__ . '/../partial/atas.php';
 ?>
       <section class="panel form-panel">
         <h2>Ingin menghapus data ini?</h2>
@@ -54,4 +55,4 @@ include __DIR__ . '/partial-atas.php';
         </form>
       </section>
 
-<?php include __DIR__ . '/partial-bawah.php'; ?>
+<?php include __DIR__ . '/../partial/bawah.php'; ?>

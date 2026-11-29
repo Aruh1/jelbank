@@ -1,4 +1,4 @@
-// ===== JELBANK - interaktivitas dashboard dan halaman pencairan =====
+// ===== JELBANK - interaktivitas dashboard, halaman pencairan, dan halaman setoran =====
 // JavaScript murni, tanpa framework atau library luar.
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -39,11 +39,15 @@ document.addEventListener('DOMContentLoaded', () => {
     link.addEventListener('click', (event) => {
       event.preventDefault();
 
-      // Label dari kolom Metode dan Nomor, contoh: Bank BCA (****7890)
+      // Label: pakai data-label kalau ada (contoh: setoran JB-260926-0318).
+      // Kalau tidak ada, ambil dari kolom pertama dan kedua, contoh: Bank BCA (****7890)
       const sel = link.closest('tr') ? link.closest('tr').querySelectorAll('td') : [];
-      const label = sel.length > 1
-        ? sel[0].textContent.trim() + ' (' + sel[1].textContent.trim() + ')'
-        : 'data ini';
+      let label = 'data ini';
+      if (link.dataset.label) {
+        label = link.dataset.label;
+      } else if (sel.length > 1) {
+        label = sel[0].textContent.trim() + ' (' + sel[1].textContent.trim() + ')';
+      }
       const yakin = confirm('Yakin ingin menghapus ' + label + '?');
 
       if (!yakin) return;
@@ -62,6 +66,24 @@ document.addEventListener('DOMContentLoaded', () => {
       form.append(buatInput('aksi', 'hapus'), buatInput('id', link.dataset.id));
       document.body.appendChild(form);
       form.submit();
+    });
+  });
+
+  /* PopUp Box #3: alert() berisi detail setoran saat tombol Detail diklik.
+     Datanya dibaca dari atribut data-* pada tombol (diisi oleh PHP). */
+  document.querySelectorAll('.btn-detail').forEach((tombol) => {
+    tombol.addEventListener('click', () => {
+      const d = tombol.dataset;
+      alert(
+        'Detail Setoran\n\n' +
+        'No. transaksi: ' + d.no + '\n' +
+        'Tanggal: ' + d.tanggal + '\n' +
+        'Jenis: ' + d.jenis + '\n' +
+        'Volume: ' + d.volume + '\n' +
+        'Harga per liter: ' + d.harga + '\n' +
+        'Saldo masuk: ' + d.saldo + '\n' +
+        'Status: ' + d.status
+      );
     });
   });
 

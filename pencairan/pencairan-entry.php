@@ -13,7 +13,8 @@ $lama = ambilLama() + ['metode' => '', 'nomor' => '', 'status' => 'Aktif'];
 
 $judul    = 'Tambah metode pencairan';
 $subjudul = 'Isi data rekening bank atau e-wallet barumu.';
-include __DIR__ . '/partial-atas.php';
+$menuAktif = 'pencairan';
+include __DIR__ . '/../partial/atas.php';
 ?>
       <?= tampilPesan() ?>
 
@@ -48,4 +49,4 @@ include __DIR__ . '/partial-atas.php';
         </form>
       </section>
 
-<?php include __DIR__ . '/partial-bawah.php'; ?>
+<?php include __DIR__ . '/../partial/bawah.php'; ?>

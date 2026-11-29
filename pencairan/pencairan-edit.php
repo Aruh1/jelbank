@@ -35,7 +35,8 @@ $form = [
 
 $judul    = 'Ubah metode pencairan';
 $subjudul = 'Perbarui data rekening bank atau e-wallet.';
-include __DIR__ . '/partial-atas.php';
+$menuAktif = 'pencairan';
+include __DIR__ . '/../partial/atas.php';
 ?>
       <?= tampilPesan() ?>
 
@@ -70,4 +71,4 @@ include __DIR__ . '/partial-atas.php';
         </form>
       </section>
 
-<?php include __DIR__ . '/partial-bawah.php'; ?>
+<?php include __DIR__ . '/../partial/bawah.php'; ?>

@@ -33,13 +33,15 @@ mysqli_stmt_bind_param($stmt, 'i', $idNasabah);
 mysqli_stmt_execute($stmt);
 $ringkas = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
-// 3. Riwayat setoran, yang terbaru di atas (JOIN ke tb_jenis_minyak untuk nama jenisnya)
-$sql = "SELECT s.tanggal, s.no_transaksi, COALESCE(j.nama_jenis, '-') AS nama_jenis,
+// 3. Lima setoran terbaru, yang terbaru di atas (JOIN ke tb_jenis_minyak untuk nama jenisnya).
+//    Daftar lengkap ada di halaman setoran/setoran.php.
+$sql = "SELECT s.id_setoran, s.tanggal, s.no_transaksi, COALESCE(j.nama_jenis, '-') AS nama_jenis,
                s.volume, s.saldo_masuk, s.status
         FROM tb_setoran s
         LEFT JOIN tb_jenis_minyak j ON s.id_jenis = j.id_jenis
         WHERE s.id_nasabah = ?
-        ORDER BY s.tanggal DESC, s.id_setoran DESC";
+        ORDER BY s.tanggal DESC, s.id_setoran DESC
+        LIMIT 5";
 $stmt = mysqli_prepare($koneksi, $sql);
 mysqli_stmt_bind_param($stmt, 'i', $idNasabah);
 mysqli_stmt_execute($stmt);
@@ -58,10 +60,17 @@ mysqli_stmt_execute($stmt);
 $daftarMetode = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 
 // 5. Jenis minyak untuk pilihan di form setor
-$jenisMinyak = mysqli_fetch_all(
-    mysqli_query($koneksi, 'SELECT id_jenis, nama_jenis, harga_per_liter FROM tb_jenis_minyak ORDER BY id_jenis'),
-    MYSQLI_ASSOC
-);
+$jenisMinyak = ambilJenisMinyak($koneksi);
+
+// Isian lama kalau form setor di bawah gagal divalidasi oleh setoran-proses.php
+$lama = ambilLama() + ['jenis' => 0, 'volume' => ''];
+
+// 6. Jumlah data untuk widget (jumlah baris di tiap tabel)
+$jumlahSetoran   = (int) $ringkas['jumlah'];      // tb_setoran milik nasabah ini
+$jumlahPencairan = count($daftarMetode);          // tb_pencairan milik nasabah ini
+$jumlahJenis     = count($jenisMinyak);           // tb_jenis_minyak
+$hasil = mysqli_query($koneksi, 'SELECT COUNT(*) AS jumlah FROM tb_nasabah');
+$jumlahNasabah   = (int) mysqli_fetch_assoc($hasil)['jumlah'];   // tb_nasabah
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -83,7 +92,7 @@ $jenisMinyak = mysqli_fetch_all(
         <a href="#ringkasan">Ringkasan</a>
         <a href="#setor">Setor minyak</a>
         <a href="#struk">Struk terakhir</a>
-        <a href="#riwayat">Riwayat setoran</a>
+        <a href="setoran/setoran.php">Riwayat setoran</a>
         <a href="pencairan/pencairan.php">Metode pencairan</a>
       </nav>
       <a href="logout.php" class="side-logout">Keluar</a>
@@ -121,22 +130,46 @@ $jenisMinyak = mysqli_fetch_all(
         </div>
       </div>
 
+      <!-- Widget: jumlah data pada tabel -->
+      <section class="widgets" id="widget" aria-label="Jumlah data">
+        <a href="setoran/setoran.php" class="widget widget-setoran">
+          <span class="widget-label">Data setoran</span>
+          <span class="widget-value"><?= $jumlahSetoran ?></span>
+          <span class="widget-note">Setoran milikmu. Kelola</span>
+        </a>
+        <a href="pencairan/pencairan.php" class="widget widget-pencairan">
+          <span class="widget-label">Metode pencairan</span>
+          <span class="widget-value"><?= $jumlahPencairan ?></span>
+          <span class="widget-note">Metode milikmu. Kelola</span>
+        </a>
+        <div class="widget widget-jenis">
+          <span class="widget-label">Jenis minyak</span>
+          <span class="widget-value"><?= $jumlahJenis ?></span>
+          <span class="widget-note">Tersedia untuk disetor</span>
+        </div>
+        <div class="widget widget-nasabah">
+          <span class="widget-label">Nasabah</span>
+          <span class="widget-value"><?= $jumlahNasabah ?></span>
+          <span class="widget-note">Terdaftar di JELBANK</span>
+        </div>
+      </section>
+
       <div class="dash-grid">
         <section class="panel" id="setor">
           <h2>Setor minyak jelantah</h2>
-          <!-- CREATE setoran: dikirim ke setor-proses.php -->
-          <form action="setor-proses.php" method="post">
+          <!-- CREATE setoran: dikirim ke setoran/setoran-proses.php -->
+          <form action="setoran/setoran-proses.php" method="post">
+            <input type="hidden" name="aksi" value="simpan">
+            <input type="hidden" name="dari" value="dashboard">
             <div class="field">
               <label for="jenis">Jenis minyak</label>
               <select id="jenis" name="jenis" required>
-                <?php foreach ($jenisMinyak as $jenis): ?>
-                  <option value="<?= (int) $jenis['id_jenis'] ?>"><?= e($jenis['nama_jenis']) ?> (<?= e(rupiah($jenis['harga_per_liter'])) ?> per liter)</option>
-                <?php endforeach; ?>
+                <?= opsiJenis($jenisMinyak, $lama['jenis']) ?>
               </select>
             </div>
             <div class="field">
               <label for="volume">Volume (liter)</label>
-              <input type="number" id="volume" name="volume" min="0.5" max="100" step="0.5" placeholder="Contoh: 2" required>
+              <input type="number" id="volume" name="volume" min="0.5" max="100" step="0.5" placeholder="Contoh: 2" value="<?= e($lama['volume']) ?>" required>
               <span class="field-hint">Saldo dihitung otomatis dari volume dan harga per liter.</span>
             </div>
             <button type="submit" name="setor" class="btn btn-primary">Setor sekarang</button>
@@ -177,7 +210,7 @@ $jenisMinyak = mysqli_fetch_all(
               <div class="receipt-footer">No. Transaksi <?= e($struk['no_transaksi']) ?></div>
             </div>
             <div class="panel-action">
-              <a href="#" class="btn btn-secondary">Unduh struk</a>
+              <a href="setoran/setoran-struk.php?id=<?= (int) $struk['id_setoran'] ?>" target="_blank" rel="noopener" class="btn btn-secondary">Unduh struk</a>
             </div>
           <?php else: ?>
             <p class="empty-text">Belum ada struk. Setoran pertamamu akan muncul di sini.</p>
@@ -186,9 +219,17 @@ $jenisMinyak = mysqli_fetch_all(
       </div>
 
       <section class="panel" id="riwayat">
-        <h2>Riwayat setoran</h2>
+        <div class="panel-head">
+          <h2>Riwayat setoran</h2>
+          <div class="panel-actions">
+            <?php if ($riwayat): ?>
+              <a href="setoran/setoran-cetak.php" target="_blank" rel="noopener" class="btn btn-secondary">Cetak PDF</a>
+            <?php endif; ?>
+            <a href="setoran/setoran.php" class="btn btn-secondary">Kelola setoran</a>
+          </div>
+        </div>
         <div class="table-wrap">
-          <table>
+          <table class="table-stack">
             <thead>
               <tr>
                 <th>Tanggal</th>
@@ -205,17 +246,20 @@ $jenisMinyak = mysqli_fetch_all(
               <?php endif; ?>
               <?php foreach ($riwayat as $baris): ?>
                 <tr>
-                  <td><?= e(tanggalIndo($baris['tanggal'])) ?></td>
-                  <td><?= e($baris['no_transaksi']) ?></td>
-                  <td><?= e($baris['nama_jenis']) ?></td>
-                  <td class="num"><?= e(formatLiter($baris['volume'])) ?> L</td>
-                  <td class="num"><?= e(rupiah($baris['saldo_masuk'])) ?></td>
-                  <td><span class="status"><?= e($baris['status']) ?></span></td>
+                  <td data-label="Tanggal"><?= e(tanggalIndo($baris['tanggal'])) ?></td>
+                  <td data-label="No. transaksi"><?= e($baris['no_transaksi']) ?></td>
+                  <td data-label="Jenis"><?= e($baris['nama_jenis']) ?></td>
+                  <td class="num" data-label="Volume"><?= e(formatLiter($baris['volume'])) ?> L</td>
+                  <td class="num" data-label="Saldo masuk"><?= e(rupiah($baris['saldo_masuk'])) ?></td>
+                  <td data-label="Status"><span class="status"><?= e($baris['status']) ?></span></td>
                 </tr>
               <?php endforeach; ?>
             </tbody>
           </table>
         </div>
+        <?php if ($jumlahSetoran > count($riwayat)): ?>
+          <p class="table-total">Menampilkan <?= count($riwayat) ?> setoran terbaru dari <?= $jumlahSetoran ?>. <a href="setoran/setoran.php">Lihat semua</a></p>
+        <?php endif; ?>
       </section>
 
       <section class="panel" id="pencairan">
@@ -224,7 +268,7 @@ $jenisMinyak = mysqli_fetch_all(
           <a href="pencairan/pencairan.php" class="btn btn-secondary">Kelola metode</a>
         </div>
         <div class="table-wrap">
-          <table>
+          <table class="table-stack">
             <thead>
               <tr>
                 <th>Metode</th>
@@ -238,9 +282,9 @@ $jenisMinyak = mysqli_fetch_all(
               <?php endif; ?>
               <?php foreach ($daftarMetode as $metode): ?>
                 <tr>
-                  <td><?= e($metode['metode']) ?></td>
-                  <td><?= e(maskNomor($metode['nomor'])) ?></td>
-                  <td><span class="status"><?= e($metode['status']) ?></span></td>
+                  <td data-label="Metode"><?= e($metode['metode']) ?></td>
+                  <td data-label="Nomor"><?= e(maskNomor($metode['nomor'])) ?></td>
+                  <td data-label="Status"><span class="status"><?= e($metode['status']) ?></span></td>
                 </tr>
               <?php endforeach; ?>
             </tbody>
