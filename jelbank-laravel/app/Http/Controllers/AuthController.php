@@ -31,7 +31,7 @@ class AuthController extends Controller
             // Ganti ID session setelah login supaya session lama tidak bisa dipakai orang lain
             $request->session()->regenerate();
 
-            return redirect()->intended('/pencairan');
+            return redirect()->intended('/dashboard');
         }
 
         // Pesan sengaja dibuat sama, baik email tidak ada maupun kata sandi salah
@@ -40,7 +40,7 @@ class AuthController extends Controller
             ->withErrors(['email' => 'Email atau kata sandi salah. Silakan coba lagi.']);
     }
 
-    // Keluar: hapus login, kosongkan session, buat token CSRF baru
+    // Keluar: hapus login, kosongkan session, buat token CSRF baru, lalu kembali ke beranda
     public function logout(Request $request)
     {
         Auth::logout();
@@ -48,6 +48,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/login');
+        return redirect('/');
     }
 }

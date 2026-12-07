@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pencairan;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -112,6 +113,26 @@ class PencairanController extends Controller
         $pencairan->delete();
 
         return redirect('/pencairan')->with('sukses', 'Metode pencairan berhasil dihapus.');
+    }
+
+    // REPORT: daftar metode pencairan milik nasabah yang login menjadi file PDF (dompdf).
+    // Pola yang sama dengan fungsi cetak() di TransactionController pada modul.
+    // Nomor tetap disamarkan di PDF supaya nomor rekening tidak tercetak utuh.
+    public function cetak()
+    {
+        $akun = Auth::user();
+
+        $daftar = $akun->pencairan()
+            ->orderByRaw("status = 'Utama' DESC")
+            ->orderBy('id_pencairan')
+            ->get();
+
+        $dicetak = now('Asia/Jakarta');
+        $pdf = Pdf::loadView('pencairan.pencairan-cetak', compact('akun', 'daftar', 'dicetak'))
+            ->setPaper('a4', 'portrait');
+
+        // stream() menampilkan PDF di browser. Ganti dengan download() kalau ingin langsung diunduh.
+        return $pdf->stream('laporan-pencairan.pdf');
     }
 
     // Mencari data lewat relasi milik nasabah yang login,

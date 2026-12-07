@@ -22,12 +22,19 @@ class Nasabah extends Authenticatable
     // Kata sandi otomatis di-hash saat diisi
     protected $casts = [
         'password' => 'hashed',
+        'tgl_daftar' => 'date',
     ];
 
     // Satu nasabah punya banyak metode pencairan
     public function pencairan(): HasMany
     {
         return $this->hasMany(Pencairan::class, 'id_nasabah', 'id_nasabah');
+    }
+
+    // Satu nasabah punya banyak setoran
+    public function setoran(): HasMany
+    {
+        return $this->hasMany(Setoran::class, 'id_nasabah', 'id_nasabah');
     }
 
     // Inisial nama untuk lingkaran avatar, contoh: "Siti Aminah" menjadi "SA"

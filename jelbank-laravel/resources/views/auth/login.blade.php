@@ -13,10 +13,10 @@
 
   <main class="auth">
     <aside class="auth-brand">
-      <a href="{{ url('/login') }}" class="logo">JELBANK</a>
+      <a href="{{ url('/') }}" class="logo">JELBANK</a>
       <div class="auth-brand-text">
         <p class="auth-tagline">Pantau saldo jelantahmu dari satu akun.</p>
-        <p>Masuk untuk mengelola metode pencairan saldo.</p>
+        <p>Masuk untuk setor minyak jelantah, lihat riwayat, dan cek struk digital.</p>
       </div>
       <div class="auth-rate">
         <span>Nilai tukar hari ini</span>
@@ -29,9 +29,8 @@
         <h1>Masuk</h1>
         <p class="auth-sub">Gunakan email dan kata sandi akunmu.</p>
 
-        @if ($errors->any())
-          <div class="auth-alert auth-alert-error">{{ $errors->first() }}</div>
-        @endif
+        {{-- Pesan sukses (misalnya setelah daftar) dan pesan error --}}
+        @include('partials.pesan')
 
         <form action="{{ url('/login') }}" method="post">
           @csrf
@@ -45,6 +44,8 @@
           </div>
           <button type="submit" class="btn btn-primary btn-block">Masuk</button>
         </form>
+
+        <p class="auth-switch">Belum punya akun? <a href="{{ url('/register') }}" class="text-link">Daftar</a></p>
       </div>
     </div>
   </main>

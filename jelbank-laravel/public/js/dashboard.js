@@ -1,4 +1,4 @@
-// ===== JELBANK Laravel - interaktivitas halaman metode pencairan =====
+// ===== JELBANK Laravel - interaktivitas dashboard, halaman setoran, dan halaman pencairan =====
 // JavaScript murni, tanpa framework atau library luar.
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -39,10 +39,13 @@ document.addEventListener('DOMContentLoaded', () => {
     link.addEventListener('click', (event) => {
       event.preventDefault();
 
-      // Label contoh: Bank BCA (**** **** 4417)
+      // Label: pakai data-label kalau ada (contoh: setoran JB-260926-0318).
+      // Kalau tidak ada, ambil dari kolom pertama dan kedua, contoh: Bank BCA (**** **** 4417)
       const sel = link.closest('tr') ? link.closest('tr').querySelectorAll('td') : [];
       let label = 'data ini';
-      if (sel.length > 1) {
+      if (link.dataset.label) {
+        label = link.dataset.label;
+      } else if (sel.length > 1) {
         label = sel[0].textContent.trim() + ' (' + sel[1].textContent.trim() + ')';
       }
       if (!confirm('Yakin ingin menghapus ' + label + '?')) return;
@@ -66,6 +69,24 @@ document.addEventListener('DOMContentLoaded', () => {
       );
       document.body.appendChild(form);
       form.submit();
+    });
+  });
+
+  /* alert() berisi detail setoran saat tombol Detail diklik.
+     Datanya dibaca dari atribut data-* pada tombol (diisi oleh Blade). */
+  document.querySelectorAll('.btn-detail').forEach((tombol) => {
+    tombol.addEventListener('click', () => {
+      const d = tombol.dataset;
+      alert(
+        'Detail Setoran\n\n' +
+        'No. transaksi: ' + d.no + '\n' +
+        'Tanggal: ' + d.tanggal + '\n' +
+        'Jenis: ' + d.jenis + '\n' +
+        'Volume: ' + d.volume + '\n' +
+        'Harga per liter: ' + d.harga + '\n' +
+        'Saldo masuk: ' + d.saldo + '\n' +
+        'Status: ' + d.status
+      );
     });
   });
 

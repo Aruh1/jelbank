@@ -11,8 +11,9 @@ class NasabahSeeder extends Seeder
 {
     public function run(): void
     {
-        // Kata sandi diisi apa adanya, cast "hashed" di model Nasabah yang mengubahnya jadi hash
-        $siti = Nasabah::updateOrCreate(
+        // firstOrCreate: kalau akun sudah ada, saldo dan datanya tidak ditimpa lagi.
+        // Kata sandi diisi apa adanya, cast "hashed" di model Nasabah yang mengubahnya jadi hash.
+        $siti = Nasabah::firstOrCreate(
             ['email' => 'siti.aminah@email.com'],
             [
                 'nama'       => 'Siti Aminah',

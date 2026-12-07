@@ -7,7 +7,12 @@
 <section class="panel">
   <div class="panel-head">
     <h2>Daftar metode</h2>
-    <a href="{{ url('/pencairan/tambah') }}" class="btn btn-primary">Tambah metode</a>
+    <div class="panel-actions">
+      @if ($daftar->isNotEmpty())
+        <a href="{{ url('/pencairan/cetak') }}" target="_blank" rel="noopener" class="btn btn-secondary">Cetak PDF</a>
+      @endif
+      <a href="{{ url('/pencairan/tambah') }}" class="btn btn-primary">Tambah metode</a>
+    </div>
   </div>
   <div class="table-wrap">
     <table class="table-stack">

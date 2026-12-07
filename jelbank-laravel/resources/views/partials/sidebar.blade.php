@@ -1,6 +1,10 @@
 <aside class="sidebar">
-  <a href="{{ url('/pencairan') }}" class="logo">JELBANK</a>
+  <a href="{{ url('/') }}" class="logo">JELBANK</a>
   <nav class="side-nav" aria-label="Menu dashboard">
+    <a href="{{ url('/dashboard') }}#ringkasan">Ringkasan</a>
+    <a href="{{ url('/dashboard') }}#setor">Setor minyak</a>
+    <a href="{{ url('/dashboard') }}#struk">Struk terakhir</a>
+    <a href="{{ url('/setoran') }}" class="{{ request()->is('setoran*') ? 'active' : '' }}">Riwayat setoran</a>
     <a href="{{ url('/pencairan') }}" class="{{ request()->is('pencairan*') ? 'active' : '' }}">Metode pencairan</a>
   </nav>
 

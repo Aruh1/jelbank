@@ -18,7 +18,7 @@
     <main class="dash-main">
       <header class="dash-top">
         <div>
-          <h1>@yield('title')</h1>
+          <h1>@yield('heading', $__env->yieldContent('title'))</h1>
           <p>@yield('subjudul')</p>
         </div>
         <div class="user-chip">
